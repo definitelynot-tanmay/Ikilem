@@ -19,6 +19,7 @@ import { CHILDHOOD_EVENTS } from './library/childhood';
 import { LATER_EVENTS } from './library/later';
 import { EARLY_ADULTHOOD_EVENTS } from './library/early-adulthood';
 import { LATER_LIFE_EVENTS } from './library/later-life';
+import { WORK_MONEY_EVENTS } from './library/work-money';
 import { MILESTONE_EVENTS } from './library/milestones';
 import { RELATIONSHIP_SCENARIOS } from './library/scenarios-relationships';
 import { MONEY_SCENARIOS } from './library/scenarios-money';
@@ -59,6 +60,7 @@ export const EVENT_LIBRARY: LifeEventDef[] = [
   ...since(5, [...PEOPLE_SCENARIOS, ...AMBITION_SCENARIOS]),
   ...since(10, LATER_LIFE_EVENTS),
   ...since(11, EARLY_ADULTHOOD_EVENTS),
+  ...since(12, WORK_MONEY_EVENTS),
 ].map(withScenarios).map(withReturns);
 
 export const EVENT_BY_ID: Record<string, LifeEventDef> = Object.fromEntries(EVENT_LIBRARY.map((e) => [e.id, e]));
