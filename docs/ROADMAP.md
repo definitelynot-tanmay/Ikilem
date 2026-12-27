@@ -22,11 +22,9 @@ Work is done one item at a time: an issue, a branch with small focused commits, 
 - [x] Five new event archetypes with scenarios: later life, library v10 (#35)
 - [x] Five new event archetypes with scenarios: early adulthood, library v11 (#36)
 - [x] Five new event archetypes with scenarios: work and money, library v12 (#39)
+- [x] A second telling for every archetype that had only one wording, library v13 (#41)
 
 ## Next
-
-Content (small batches, each with tests)
-- [ ] Narrative variants for archetypes that still have only one wording
 
 Performance and build
 - [ ] Split the three.js chunk and lazy-load the landing gallery

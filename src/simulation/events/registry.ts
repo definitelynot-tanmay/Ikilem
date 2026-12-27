@@ -20,6 +20,7 @@ import { LATER_EVENTS } from './library/later';
 import { EARLY_ADULTHOOD_EVENTS } from './library/early-adulthood';
 import { LATER_LIFE_EVENTS } from './library/later-life';
 import { WORK_MONEY_EVENTS } from './library/work-money';
+import { withSecondTellings } from './library/second-tellings';
 import { MILESTONE_EVENTS } from './library/milestones';
 import { RELATIONSHIP_SCENARIOS } from './library/scenarios-relationships';
 import { MONEY_SCENARIOS } from './library/scenarios-money';
@@ -40,10 +41,10 @@ const since = (v: number, list: LifeEventDef[]) => list.map((e) => ({ ...e, sinc
 /** Every archetype exposes concrete scenarios; older ones get their text plus narrative variants. */
 function withScenarios(def: LifeEventDef): LifeEventDef {
   const merged: LifeEventDef = { ...def, ...(UPGRADES[def.id] ?? {}) };
-  if (merged.scenarios?.length) return merged;
+  if (merged.scenarios?.length) return { ...merged, scenarios: withSecondTellings(def.id, merged.scenarios) };
   const base: Scenario = { id: 'base', text: (s, ctx, _cast, r) => def.text!(s, ctx, r) };
   const variants = (NARRATIVE[def.id] ?? []).map((text, i): Scenario => ({ id: `v${i + 1}`, text }));
-  return { ...merged, scenarios: [base, ...variants] };
+  return { ...merged, scenarios: withSecondTellings(def.id, [base, ...variants]) };
 }
 
 /**
