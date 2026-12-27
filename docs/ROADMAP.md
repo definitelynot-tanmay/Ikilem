@@ -23,12 +23,17 @@ Work is done one item at a time: an issue, a branch with small focused commits, 
 - [x] Five new event archetypes with scenarios: early adulthood, library v11 (#36)
 - [x] Five new event archetypes with scenarios: work and money, library v12 (#39)
 - [x] A second telling for every archetype that had only one wording, library v13 (#41)
+- [x] The landing gallery and three.js load on demand (#43)
 
 ## Next
 
 Performance and build
-- [ ] Split the three.js chunk and lazy-load the landing gallery
 - [ ] Memoise per-life progress so stepping a year recomputes less
+- [ ] Keep the simulation and event library out of the landing page's bundle (now 194 kB gzip, most of it unused there)
+
+Quality
+- [ ] End-to-end check of a whole life, from character to retrospective, on desktop and mobile
+- [ ] Report archetypes that no life reaches across varied characters, and fix the ones that are unreachable
 
 Docs
 - [ ] README: screenshots, feature tour and how replays work
