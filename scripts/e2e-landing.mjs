@@ -1,0 +1,84 @@
+/**
+ * End-to-end check: the landing gallery loads on demand (issue #43), on desktop
+ * and an iPhone 13 viewport. The landing page draws it, other pages never fetch
+ * it, and without it the heading and the way in still work.
+ * Screenshots go to E2E_SCREENSHOTS if it is set.
+ *   node scripts/e2e-landing.mjs
+ */
+import { createRequire } from 'node:module';
+import { createServer } from 'vite';
+
+const require = createRequire(import.meta.url);
+let playwright;
+try {
+  playwright = require('playwright');
+} catch {
+  console.log('Playwright is not installed: skipping end-to-end check.');
+  process.exit(process.env.REQUIRE_BROWSERS ? 1 : 0);
+}
+
+const shots = process.env.E2E_SCREENSHOTS;
+const check = (ok, message) => {
+  if (!ok) throw new Error(message);
+};
+/** The gallery's code and three.js, under their development and built names. */
+const GALLERY_CODE = /createGallery|\/three[.-]/;
+
+const server = await createServer({ logLevel: 'silent', server: { port: 0, host: '127.0.0.1' } });
+await server.listen();
+const base = `http://127.0.0.1:${server.httpServer.address().port}/`;
+const browser = await playwright.chromium.launch();
+let failed = false;
+
+for (const [name, options] of [
+  ['desktop', { viewport: { width: 1280, height: 800 } }],
+  ['iphone-13', playwright.devices['iPhone 13']],
+]) {
+  const ctx = await browser.newContext(options);
+  try {
+    const open = async (hash, { blocked = false } = {}) => {
+      const page = await ctx.newPage();
+      const fetched = [];
+      const errors = [];
+      page.on('request', (r) => GALLERY_CODE.test(r.url()) && fetched.push(r.url()));
+      page.on('pageerror', (e) => errors.push(e.message));
+      if (blocked) await page.route(GALLERY_CODE, (r) => r.abort());
+      await page.goto(base + hash);
+      return { page, fetched, errors };
+    };
+
+    // createGallery sizes the canvas, so a canvas that is no longer 300x150 means the scene started.
+    const landing = await open('');
+    await landing.page.waitForFunction(() => {
+      const c = document.querySelector('canvas');
+      return c && c.width !== 300 && c.height !== 150;
+    });
+    check(landing.fetched.length > 0, 'the landing page did not fetch the gallery');
+    check(!landing.errors.length, `landing page errors: ${landing.errors}`);
+    if (shots) {
+      await landing.page.waitForTimeout(2500);
+      await landing.page.screenshot({ path: `${shots}/landing-${name}.png` });
+    }
+
+    const other = await open('#/profile');
+    await other.page.locator('main').waitFor();
+    await other.page.waitForLoadState('networkidle');
+    check(!other.fetched.length, `the profile page fetched the gallery: ${other.fetched}`);
+
+    const without = await open('', { blocked: true });
+    await without.page.locator('h1').waitFor();
+    check(without.fetched.length > 0, 'nothing was blocked, so the fallback was not tested');
+    await without.page.locator('main a').click();
+    await without.page.waitForFunction(() => location.hash.length > 2);
+    check(!without.errors.length, `errors without the gallery: ${without.errors}`);
+    console.log(`${name.padEnd(9)} ok: gallery loads on the landing page only, and the page works without it`);
+  } catch (e) {
+    failed = true;
+    console.error(`${name.padEnd(9)} FAIL: ${e.message}`);
+  }
+  await ctx.close();
+}
+
+await browser.close();
+await server.close();
+process.exit(failed ? 1 : 0);
