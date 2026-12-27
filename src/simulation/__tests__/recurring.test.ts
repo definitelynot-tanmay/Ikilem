@@ -56,7 +56,7 @@ describe('recurring dilemmas', () => {
   });
 
   it('the first occurrence is unchanged: a return scenario never serves a first time', () => {
-    const returning = new Set(EVENT_LIBRARY.flatMap((d) => (d.scenarios ?? []).filter((x) => x.since !== undefined).map((x) => `${d.id}:${x.id}`)));
+    const returning = new Set(EVENT_LIBRARY.flatMap((d) => (d.scenarios ?? []).filter((x) => d.recursFrom !== undefined && x.since === d.recursFrom).map((x) => `${d.id}:${x.id}`)));
     expect(returning.size).toBe(16);
     for (const r of current)
       for (const id of Object.keys(EVENT_BY_ID).filter((x) => EVENT_BY_ID[x].recursFrom !== undefined)) {

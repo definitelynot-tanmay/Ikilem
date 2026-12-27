@@ -1,4 +1,8 @@
+import { LIBRARY_VERSION } from '../version';
+import { simulateLife } from '../engine';
+import { DEFAULT_PROFILE } from '../profile';
 import { describe, expect, it } from 'vitest';
+import { SECOND_TELLINGS } from '../events/library/second-tellings';
 import { EVENT_BY_ID, EVENT_LIBRARY, validateLibrary } from '../events/registry';
 import { SKIP_EVENT } from '../types';
 import type { LifeEventDef } from '../events/types';
@@ -35,6 +39,28 @@ describe('event library validation', () => {
         expect(seen.get(prompt), `${where} repeats "${prompt}"`).toBeUndefined();
         seen.set(prompt, where);
       }
+  });
+
+  it('tells every event in at least two ways, and a second telling changes only the words', () => {
+    for (const d of EVENT_LIBRARY) expect(d.scenarios!.length, d.id).toBeGreaterThanOrEqual(2);
+    for (const id of Object.keys(SECOND_TELLINGS)) {
+      const [first, ...rest] = EVENT_BY_ID[id].scenarios!;
+      const told = rest.filter((s) => s.id.startsWith('told-'));
+      expect(told.length, id).toBeGreaterThanOrEqual(1);
+      for (const s of told) {
+        expect([s.effects, s.lasting, s.followUps, s.apply, s.tone, s.weight, s.dilemma?.options], id).toEqual([first.effects, first.lasting, first.followUps, first.apply, first.tone, first.weight, first.dilemma?.options]);
+        expect(!!s.dilemma, id).toBe(!!first.dilemma);
+      }
+    }
+  });
+
+  it('never asks one question in both of its wordings in the same life', () => {
+    const asked = Object.keys(SECOND_TELLINGS).filter((id) => EVENT_BY_ID[id].scenarios![0].dilemma);
+    for (const id of asked) expect(EVENT_BY_ID[id].recursFrom, `${id} returns, so a retelling could pose as new circumstances`).toBeUndefined();
+    for (let i = 0; i < 150; i++) {
+      const r = simulateLife(DEFAULT_PROFILE, { masterSeed: `TOLD-${i}`, libraryVersion: LIBRARY_VERSION }, 'A', { '*': 'auto' });
+      for (const id of asked) expect(new Set(r.events.filter((e) => e.defId === id).map((e) => e.scenario)).size, `${id} in TOLD-${i}`).toBeLessThanOrEqual(1);
+    }
   });
 
   it('checks recursion and scenario versions', () => {
