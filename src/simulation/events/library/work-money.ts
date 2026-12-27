@@ -154,15 +154,15 @@ export const WORK_MONEY_EVENTS: LifeEventDef[] = [
     weight: () => 0.011,
     scenarios: [
       {
-        id: 'landlord-sells',
-        text: (_s, _c, cast) => ({ title: 'Their landlord is selling', detail: `Eight weeks to leave the flat where they know which stair creaks. ${cast.fresh()} from the agency is very sorry and would like to take some photographs on Tuesday.` }),
+        id: 'nothing-gets-fixed',
+        text: (_s, _c, cast) => ({ title: 'Nothing in the flat ever gets fixed', detail: `The damp has reached the wardrobe and the boiler works on alternate days. ${cast.fresh()} from the agency has "passed it on" six times since October.` }),
         dilemma: {
-          shape: 'where-to-live',
-          prompt: 'Where do they go in eight weeks?',
+          shape: 'put-up-or-push-back',
+          prompt: 'What do they do about the damp?',
           options: [
-            option({ id: 'nearby', label: 'Pay more to stay in the neighbourhood', summary: 'The same bakery, a smaller kitchen.', possibilities: ['Keeping the life they have', 'Less left at the end of the month'], affinity: (s) => t(s.traits.attachment) * 50 + s.social * 0.2, effects: { savings: [-1800, -900], stats: { stress: 2 } }, lasting: [{ key: 'expenses', amount: 2000, years: 3 }] }),
-            option({ id: 'further', label: 'Move further out, where it is cheaper', summary: 'An extra bedroom and an extra hour on the train.', possibilities: ['Money saved', 'Friends who visit once'], affinity: (s) => t(s.traits.thrift) * 60, effects: { savings: [1500, 4000], stats: { social: -5 } } }),
-            option({ id: 'fight', label: 'Check whether eight weeks is even legal', summary: 'A free advice clinic and a thick folder.', possibilities: ['More time, or a payment', 'A bitter two months'], affinity: (s) => t(s.traits.confidence) * 40 + t(s.traits.discipline) * 20, apply: (ctx, r, c) => { const s = ctx.state; const ok = r.chance(goodOdds(0.55, s.traits.luck)); s.savings += ok ? 2500 : -1200; s.stress = clamp(s.stress + (ok ? 2 : 6)); s.growth = clamp(s.growth + 2); ctx.emit({ kind: 'outcome', domain: 'money', cause: c, tone: ok ? 'positive' : 'negative', weight: 0.3, title: ok ? 'It was not legal' : 'It was perfectly legal', detail: ok ? 'Six months instead of eight weeks, and something towards the move.' : 'They move in a hurry, in the rain, with a folder full of the right paragraphs.' }); } }),
+            option({ id: 'claim', label: 'Take the landlord to the housing tribunal', summary: 'Photographs, dates and a thick folder.', possibilities: ['Repairs, and some rent back', 'A bitter few months'], affinity: (s) => t(s.traits.confidence) * 40 + t(s.traits.discipline) * 20, apply: (ctx, r, c) => { const s = ctx.state; const ok = r.chance(goodOdds(0.55, s.traits.luck)); s.savings += ok ? 2500 : -1200; s.stress = clamp(s.stress + (ok ? 2 : 6)); s.growth = clamp(s.growth + 2); ctx.emit({ kind: 'outcome', domain: 'money', cause: c, tone: ok ? 'positive' : 'negative', weight: 0.3, title: ok ? 'The tribunal finds for them' : 'The tribunal finds against them', detail: ok ? 'Three months’ rent back, and a plumber at the door by Thursday.' : 'Not enough evidence, says the letter. The damp has no comment.' }); } }),
+            option({ id: 'diy', label: 'Fix what they can themselves', summary: 'A borrowed drill and a Sunday of videos.', possibilities: ['A warm flat and a new skill', 'Paying to improve someone else’s property'], affinity: (s) => t(s.traits.independence) * 40 + t(s.traits.curiosity) * 20, effects: { savings: [-900, -300], stats: { confidence: 3, growth: 3 } } }),
+            option({ id: 'move', label: 'Give notice and move further out', summary: 'Dry walls and an extra hour on the train.', possibilities: ['A home that is easier to live in', 'Friends who visit once'], affinity: (s) => t(s.traits.thrift) * 30 + (100 - s.health) * 0.4, effects: { savings: [-1500, -700], stats: { health: 3, stress: -3, social: -4 } } }),
           ],
         },
       },
