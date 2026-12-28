@@ -73,6 +73,10 @@ function originOf(e: Omit<LifeEvent, 'id' | 'age'>, factors: EventFactor[]): Lif
  * `untilAge`, the horizon, or a decision that has no answer yet. Pure and
  * deterministic: the same profile, master seed, decisions, library version and
  * engine version always produce the same life.
+ *
+ * `from` continues an earlier result instead of starting at birth. Each year
+ * ends in a full snapshot, so the outcome is the same as a full run; the caller
+ * guarantees that its years came from the same inputs (see progress.ts).
  */
 export function simulateLife(
   profile: Profile,
@@ -81,20 +85,22 @@ export function simulateLife(
   decisions: DecisionMap,
   untilAge: number = END_AGE,
   world: World = generateWorld(streamsFor(settings.masterSeed).worldKey, START_AGE, END_AGE, profile.setting),
+  from?: LifeResult,
 ): LifeResult {
   const seeds = streamsFor(settings.masterSeed);
   const fortune = seeds.life(life);
   // Both lives start as the same person: the birth state uses only the master seed.
-  const state = createInitialState(profile, seeds.master);
-  state.ambitions = initialAmbitions(profile, state);
-  const years: YearRecord[] = [];
-  const events: LifeEvent[] = [];
-  let prevMetrics: Metrics | null = null;
-  let counter = 0;
-  const byId = new Map<string, LifeEvent>();
   const last = Math.min(END_AGE, untilAge);
+  const years: YearRecord[] = from ? from.years.filter((y) => y.age <= last) : [];
+  const resumed = years.at(-1);
+  const state = resumed ? snapshot(resumed.state) : createInitialState(profile, seeds.master);
+  if (!resumed) state.ambitions = initialAmbitions(profile, state);
+  const events: LifeEvent[] = years.flatMap((y) => y.events);
+  let prevMetrics: Metrics | null = resumed?.metrics ?? null;
+  let counter = events.length;
+  const byId = new Map<string, LifeEvent>(events.map((e) => [e.id, e]));
 
-  for (let age = START_AGE; age <= last; age++) {
+  for (let age = resumed ? resumed.age + 1 : START_AGE; age <= last; age++) {
     // AnnualProgressionEngine — one year:
     // 1 read state · 2 childhood, career and relationship systems · 3-7 the
     // scenario engine: eligible archetypes, weights, selection, automatic or
@@ -179,12 +185,15 @@ export function simulatePair(
   untilAge: number = END_AGE,
 ): SimulationResult {
   const world = generateWorld(streamsFor(settings.masterSeed).worldKey, START_AGE, END_AGE, profile.setting);
-  let A = simulateLife(profile, settings, 'A', decisions.A, untilAge, world);
-  let B = simulateLife(profile, settings, 'B', decisions.B, untilAge, world);
+  return pairOf(simulateLife(profile, settings, 'A', decisions.A, untilAge, world), simulateLife(profile, settings, 'B', decisions.B, untilAge, world), world, untilAge);
+}
+
+/** Two separately simulated lives, brought to the same age. */
+export function pairOf(lifeA: LifeResult, lifeB: LifeResult, world: World, untilAge: number): SimulationResult {
   const reached = (r: LifeResult) => (r.pending ? r.pending.age - 1 : r.years.at(-1)?.age ?? START_AGE - 1);
-  const age = Math.min(reached(A), reached(B), Math.min(untilAge, END_AGE));
-  A = truncate(A, age);
-  B = truncate(B, age);
+  const age = Math.min(reached(lifeA), reached(lifeB), Math.min(untilAge, END_AGE));
+  const A = truncate(lifeA, age);
+  const B = truncate(lifeB, age);
   const pending = (['A', 'B'] as const).filter((l) => (l === 'A' ? A : B).pending);
   return { A, B, world: world.events.filter((w) => w.age <= age), age, pending, complete: A.complete && B.complete };
 }
