@@ -1,7 +1,9 @@
 /**
  * End-to-end check: the landing gallery loads on demand (issue #43), on desktop
  * and an iPhone 13 viewport. The landing page draws it, other pages never fetch
- * it, and without it the heading and the way in still work.
+ * it, and without it the heading and the way in still work. The page also needs
+ * nothing from the simulation, which loads in the background (issue #46), and
+ * going back to it keeps the simulation's state.
  * Screenshots go to E2E_SCREENSHOTS if it is set.
  *   node scripts/e2e-landing.mjs
  */
@@ -23,6 +25,8 @@ const check = (ok, message) => {
 };
 /** The gallery's code and three.js, under their development and built names. */
 const GALLERY_CODE = /createGallery|\/three[.-]/;
+/** The state and the simulation, under their development names. */
+const SIMULATION_CODE = /\/src\/(simulation|app\/(Lab|store))/;
 
 const server = await createServer({ logLevel: 'silent', server: { port: 0, host: '127.0.0.1' } });
 await server.listen();
@@ -36,13 +40,13 @@ for (const [name, options] of [
 ]) {
   const ctx = await browser.newContext(options);
   try {
-    const open = async (hash, { blocked = false } = {}) => {
+    const open = async (hash, { blocked } = {}) => {
       const page = await ctx.newPage();
       const fetched = [];
       const errors = [];
       page.on('request', (r) => GALLERY_CODE.test(r.url()) && fetched.push(r.url()));
       page.on('pageerror', (e) => errors.push(e.message));
-      if (blocked) await page.route(GALLERY_CODE, (r) => r.abort());
+      if (blocked) await page.route(blocked, (r) => r.abort());
       await page.goto(base + hash);
       return { page, fetched, errors };
     };
@@ -65,13 +69,33 @@ for (const [name, options] of [
     await other.page.waitForLoadState('networkidle');
     check(!other.fetched.length, `the profile page fetched the gallery: ${other.fetched}`);
 
-    const without = await open('', { blocked: true });
+    const without = await open('', { blocked: GALLERY_CODE });
     await without.page.locator('h1').waitFor();
     check(without.fetched.length > 0, 'nothing was blocked, so the fallback was not tested');
     await without.page.locator('main a').click();
     await without.page.waitForFunction(() => location.hash.length > 2);
     check(!without.errors.length, `errors without the gallery: ${without.errors}`);
-    console.log(`${name.padEnd(9)} ok: gallery loads on the landing page only, and the page works without it`);
+
+    const light = await open('', { blocked: SIMULATION_CODE });
+    await light.page.locator('main a').waitFor();
+    await light.page.waitForTimeout(2500); // past the background load, which fails here
+    check(await light.page.locator('h1').isVisible(), 'the landing page needs the simulation');
+    check(!light.errors.length, `errors without the simulation: ${light.errors}`);
+
+    // Leave for the landing page right after an edit, before it is written to storage, and come back.
+    const state = await open('');
+    await state.page.waitForRequest(SIMULATION_CODE);
+    await state.page.locator('main a').click();
+    const field = state.page.locator('#name');
+    await field.fill('Ada Test');
+    await state.page.evaluate(() => { location.hash = '#home'; });
+    await state.page.locator('main[data-section="landing"]').waitFor();
+    await state.page.evaluate(() => { location.hash = '#profile'; });
+    check((await field.inputValue()) === 'Ada Test', 'going back to the landing page lost an edit');
+    await state.page.waitForTimeout(500);
+    await state.page.reload();
+    check((await field.inputValue()) === 'Ada Test', 'the edit was not stored');
+    console.log(`${name.padEnd(9)} ok: landing page loads the gallery alone, works without it or the simulation, and keeps state`);
   } catch (e) {
     failed = true;
     console.error(`${name.padEnd(9)} FAIL: ${e.message}`);
