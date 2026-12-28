@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLab } from '../../app/store';
-import { END_AGE, START_AGE, createRecord, followOns, generateWorld, simulatePair, streamsFor, turningPoints, type LifeId } from '../../simulation';
+import { useSimulation } from '../../app/useSimulation';
+import { END_AGE, START_AGE, createRecord, followOns, generateWorld, streamsFor, turningPoints, type LifeId } from '../../simulation';
 import { ParticleField } from './ParticleField';
 import { LifeTimeline } from './LifeTimeline';
 import { EventDetailPanel } from './EventDetailPanel';
@@ -20,7 +21,7 @@ const LIVE_MS = { slow: 1800, normal: 1100, fast: 450 } as const;
 export default function ExplorerPage() {
   const { state, dispatch } = useLab();
   const { profile, settings, decisions, progressAge } = state;
-  const result = useMemo(() => simulatePair(profile, settings, decisions, progressAge), [profile, settings, decisions, progressAge]);
+  const result = useSimulation();
   const story = useMemo(() => buildStory(result), [result]);
   const world = useMemo(() => generateWorld(streamsFor(settings.masterSeed).worldKey, START_AGE, END_AGE, profile.setting), [settings.masterSeed, profile.setting]);
   const worldAt = useCallback((age: number) => world.at(age), [world]);
