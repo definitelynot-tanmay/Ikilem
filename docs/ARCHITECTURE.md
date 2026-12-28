@@ -64,8 +64,8 @@ Reading order for a new engineer: §1 → §6 → §4 → §5 → §7. The demon
 ```
 user input ──► store (character, settings, decisions, progressAge)
                     │
-                    ▼  useMemo — recomputed on every change (13.6 ms for a full pair 0→80)
-            simulatePair(...)
+                    ▼  useSimulation — on every change, continuing from the years already known
+            createSimulator() → same result as simulatePair(...)
                     │
      ┌──────────────┼──────────────┐
      ▼              ▼              ▼
@@ -76,7 +76,7 @@ user input ──► store (character, settings, decisions, progressAge)
                          timeline / detail / comparison / retrospective (pure views)
 ```
 
-Full recomputation is deliberate: it makes replay and progression the *same code path*, so "stepping year by year equals running to the end" is true by construction and is tested. Measured cost is 13.6 ms per full pair in Node; the test budget is 150 ms. If the library grows tenfold, move `simulatePair` into a Web Worker (it is already DOM-free) and memoise per-life prefixes (§11.3, R6).
+A full run is the reference: stepping, replay and saved records are all defined by `simulatePair` from birth, and saving or checking a replay always does a full run. On screen, `createSimulator` (`progress.ts`) returns the same result faster. Each year ends in a full snapshot of the state, so a life can continue from the last year whose inputs have not changed: a step simulates one year, and an answer simulates from its age on. `progress.test.ts` holds it equal to full runs through steps, answers, revisions and rewinds. Measured in Node with library v13: a step at 80 takes about 1 ms where a full pair takes 54 ms. If the library grows tenfold, move the simulation into a Web Worker (it is already DOM-free).
 
 ---
 
@@ -586,7 +586,7 @@ To add next (in priority order):
 | R3 | Caps make events interact: a new event can displace another that year | Medium | Accepted (draws stay stable; only selection changes). Library additions bump `LIBRARY_VERSION`, so old saves are unaffected. |
 | R4 | Cascading misfortune in a minority of seeds (e.g. demo seed ALPHA-0001: debt, illness, poverty and a layoff by 22) | Medium | Mitigated in library v6 (engine 5.1): a major or notable negative archetype is divided by `1 + 0.6 × hardship load` of the last ten years (major 1, notable 0.5). Over 200 lives the share with five or more major misfortunes in a decade fell from 4% to 1% and the worst case from 8 to 5; `tail.test.ts` guards it. Older library versions replay unchanged. |
 | R5 | Event density/melodrama vs "quiet years" feel | Medium | Measured share of quiet years; tune weights with distribution tests, not by eye. |
-| R6 | Recomputing from birth on every step | Low now (13.6 ms) | Web Worker; memoise per-life prefix by (inputs up to age X). |
+| R6 | Recomputing from birth on every step | Resolved (#45): lives resume from the last unchanged year | Web Worker if a full run becomes slow. |
 | R7 | Sensitive themes (addiction, crime, depression) | Medium | Banned-term test, recovery paths, no glorification; human editorial review of all new event text. |
 | R8 | Event ids depend on emission order | Low | Ids are stable for a given engine version; UI references are not persisted across versions. |
 | R9 | `localStorage` quota / loss | Low | Records are small (inputs only); server persistence planned. |

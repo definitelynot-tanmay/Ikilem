@@ -24,11 +24,11 @@ Work is done one item at a time: an issue, a branch with small focused commits, 
 - [x] Five new event archetypes with scenarios: work and money, library v12 (#39)
 - [x] A second telling for every archetype that had only one wording, library v13 (#41)
 - [x] The landing gallery and three.js load on demand (#43)
+- [x] Stepping a year simulates only that year; decisions resume from their age (#45)
 
 ## Next
 
 Performance and build
-- [ ] Memoise per-life progress so stepping a year recomputes less
 - [ ] Keep the simulation and event library out of the landing page's bundle (now 194 kB gzip, most of it unused there)
 
 Quality
