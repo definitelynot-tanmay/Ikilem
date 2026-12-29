@@ -1,6 +1,7 @@
 import { useMemo, type ReactNode } from 'react';
 import { useLab } from '../../app/store';
-import { END_AGE, money, retrospective, shapingChain, simulatePair, type LifeEvent, type LifeId, type LifeResult, type Retrospective } from '../../simulation';
+import { useSimulation } from '../../app/useSimulation';
+import { END_AGE, money, retrospective, shapingChain, type LifeEvent, type LifeId, type LifeResult, type Retrospective } from '../../simulation';
 import { CausalGraphView } from '../causality/CausalGraphView';
 import { LIFE_COLOR } from '../explorer/categories';
 import { imageForEvent } from '../explorer/eventMedia';
@@ -77,8 +78,8 @@ function Journey({ data }: { data: { age: number; netWorth: number }[] }) {
 
 export default function RetrospectivePage() {
   const { state, dispatch } = useLab();
-  const { profile, settings, decisions, progressAge } = state;
-  const result = useMemo(() => simulatePair(profile, settings, decisions, progressAge), [profile, settings, decisions, progressAge]);
+  const { profile, settings } = state;
+  const result = useSimulation();
   const retros = useMemo<Retros>(() => ({ A: retrospective(result.A, profile.attributes), B: retrospective(result.B, profile.attributes) }), [result, profile.attributes]);
   const img = imageById('solitude-sea');
 

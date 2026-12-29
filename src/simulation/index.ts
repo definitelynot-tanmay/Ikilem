@@ -1,5 +1,6 @@
 export * from './types';
 export { simulateLife, simulatePair } from './engine';
+export { createSimulator } from './progress';
 export { streamsFor } from './seed';
 export { ENGINE_VERSION, LIBRARY_VERSION } from './version';
 export * from './character';
