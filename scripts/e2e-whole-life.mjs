@@ -58,9 +58,14 @@ async function live(name, options) {
   await button('+5 years').click();
   const done = page.getByRole('link', { name: /Read both lives at 80/ });
   const rows = page.locator('[data-life]:has(> div > button:text-is("Let them decide"))');
+  // A question is drawn just after the button is disabled, so wait for whichever comes next.
+  const next = page.locator('button:enabled:text-is("To next decision")');
+  const settled = () => rows.or(next).or(done).first().waitFor().catch(() => {
+    throw new Error('the timeline offers neither a question, nor the next years, nor the retrospective');
+  });
   let answered = 0;
   let reloaded = false;
-  while (!(await done.count())) {
+  for (await settled(); !(await done.count()); await settled()) {
     check(answered < 150, 'the lives never reach 80');
     // Reload at an open decision: progress and the question must both come back.
     const at = await age();
@@ -85,7 +90,7 @@ async function live(name, options) {
       continue;
     }
     // Once pressed, the lives run on to the next decision after every answer.
-    await button('To next decision').click();
+    await next.click();
   }
   check(answered >= 10, `only ${answered} decisions in two lives`);
   check(reloaded, 'the life was never reloaded midway');
