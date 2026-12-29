@@ -26,12 +26,13 @@ Work is done one item at a time: an issue, a branch with small focused commits, 
 - [x] The landing gallery and three.js load on demand (#43)
 - [x] Stepping a year simulates only that year; decisions resume from their age (#45)
 - [x] The landing page shows without the simulation, which loads in the background (#46)
+- [x] End-to-end check of a whole life, from character to retrospective, on desktop and mobile (#49)
 
 ## Next
 
 Quality
-- [ ] End-to-end check of a whole life, from character to retrospective, on desktop and mobile
 - [ ] Offer a retry when a page's code fails to load (today the screen stays blank, for example after losing the connection)
+- [ ] End-to-end check of revising a decision, and of saving a simulation and replaying it exactly
 - [ ] Report archetypes that no life reaches across varied characters, and fix the ones that are unreachable
 
 Docs
