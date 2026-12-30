@@ -1,10 +1,11 @@
-import { lazy, Suspense } from 'react';
+import { Suspense } from 'react';
+import { LoadBoundary, lazyPage } from './LoadBoundary';
 import type { Route } from './router';
 import { LabProvider } from './store';
 
-const ProfilePage = lazy(() => import('../features/profile/ProfilePage'));
-const ExplorerPage = lazy(() => import('../features/explorer/ExplorerPage'));
-const RetrospectivePage = lazy(() => import('../features/retrospective/RetrospectivePage'));
+const ProfilePage = lazyPage(() => import('../features/profile/ProfilePage'));
+const ExplorerPage = lazyPage(() => import('../features/explorer/ExplorerPage'));
+const RetrospectivePage = lazyPage(() => import('../features/retrospective/RetrospectivePage'));
 
 /**
  * Everything that needs the simulation: its state and its pages. App loads it
@@ -14,11 +15,14 @@ const RetrospectivePage = lazy(() => import('../features/retrospective/Retrospec
 export default function Lab({ route }: { route: Route }) {
   return (
     <LabProvider>
-      <Suspense fallback={null}>
-        {route === '/profile' && <ProfilePage />}
-        {route === '/simulation' && <ExplorerPage />}
-        {route === '/retrospective' && <RetrospectivePage />}
-      </Suspense>
+      {/* Keyed, so a page that did not load leaves the others usable. */}
+      <LoadBoundary key={route}>
+        <Suspense fallback={null}>
+          {route === '/profile' && <ProfilePage />}
+          {route === '/simulation' && <ExplorerPage />}
+          {route === '/retrospective' && <RetrospectivePage />}
+        </Suspense>
+      </LoadBoundary>
     </LabProvider>
   );
 }

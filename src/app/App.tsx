@@ -1,10 +1,11 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
+import { LoadBoundary, lazyPage } from './LoadBoundary';
 import { useRoute } from './router';
 import { LandingPage } from '../features/landing/LandingPage';
 
 // The simulation is split from the landing bundle, which needs none of it.
 const loadLab = () => import('./Lab');
-const Lab = lazy(loadLab);
+const Lab = lazyPage(loadLab);
 
 /** How long the landing page has to itself before the simulation loads in the background. */
 const PRELOAD_DELAY = 1500;
@@ -28,9 +29,11 @@ export function App() {
     <>
       {route === '/' && <LandingPage />}
       {opened && (
-        <Suspense fallback={null}>
-          <Lab route={route} />
-        </Suspense>
+        <LoadBoundary quiet={route === '/'}>
+          <Suspense fallback={null}>
+            <Lab route={route} />
+          </Suspense>
+        </LoadBoundary>
       )}
     </>
   );

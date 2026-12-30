@@ -101,3 +101,28 @@
 .button:hover .arrow {
   transform: translateX(4px);
 }
+
+/* Shown when a page's code could not be fetched (app/LoadBoundary.tsx) */
+.loadFailed {
+  display: grid;
+  align-content: center;
+  gap: 32px;
+  min-height: 100svh;
+  max-width: 620px;
+  margin: 0 auto;
+  padding: 48px 30px;
+}
+.loadFailed h1 {
+  margin: 0 0 24px;
+  font-size: clamp(40px, 8vw, 68px);
+}
+.loadFailed p {
+  margin: 0 0 12px;
+  color: var(--ivory-2);
+}
+.loadActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 28px;
+}
