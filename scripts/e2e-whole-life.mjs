@@ -39,6 +39,31 @@ async function live(name, options) {
   page.on('pageerror', (e) => errors.push(e.message));
   const shot = (part) => shots && page.screenshot({ path: `${shots}/life-${part}-${name}.png` });
   const fits = async (where) => check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `${where} scrolls sideways`);
+  // Nothing on the timeline is cut off or overlaps. Positions are read where they
+  // are heading (inline transforms), not where an animation has got to.
+  const whole = async () => {
+    const flaws = await page.evaluate(() => {
+      const found = [];
+      const stage = document.querySelector('[class*="_stage_"]').getBoundingClientRect();
+      const marker = document.querySelector('[class*="_marker_"][data-selected]');
+      if (marker) {
+        const x = new DOMMatrix(marker.style.transform).m41;
+        const halo = 18;
+        if (x < halo || x + marker.offsetWidth + halo > stage.width) found.push(`the selected marker is cut off at ${Math.round(x)} of ${Math.round(stage.width)}`);
+      }
+      const labels = [...document.querySelectorAll('[class*="_catBar_"] em')];
+      for (const l of labels) {
+        const r = l.getBoundingClientRect();
+        if (r.left < stage.left - 1 || r.right > stage.right + 1) found.push(`"${l.textContent}" is cut off`);
+      }
+      const boxes = [...labels, ...document.querySelectorAll('[class*="_panelHead_"] :is(a, button)')].map((el) => [el.textContent, el.getBoundingClientRect()]);
+      boxes.forEach(([a, p], i) => boxes.slice(i + 1).forEach(([b, q]) => {
+        if (p.left < q.right - 1 && q.left < p.right - 1 && p.top < q.bottom - 1 && q.top < p.bottom - 1) found.push(`"${a}" overlaps "${b}"`);
+      }));
+      return found;
+    });
+    check(!flaws.length, `on the timeline, ${flaws.join('; ')}`);
+  };
   const button = (label) => page.getByRole('button', { name: label, exact: true });
   const age = async () => Number((await page.getByRole('group', { name: 'Annual progression' }).locator('strong').textContent()).replace('Age ', ''));
 
@@ -81,6 +106,7 @@ async function live(name, options) {
       continue;
     }
     if (await rows.count()) {
+      await whole();
       const choices = rows.first().getByRole('button');
       const own = (await choices.allTextContents()).filter((x) => x !== 'Skip this situation').length;
       const before = await page.evaluate(() => document.querySelector('main').innerText);

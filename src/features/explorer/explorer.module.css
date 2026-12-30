@@ -198,7 +198,7 @@
 }
 .stage {
   position: relative;
-  height: clamp(330px, 37vw, 470px);
+  height: clamp(370px, 37vw, 470px);
   overflow: hidden;
 }
 .floor {
@@ -1392,8 +1392,37 @@
   .subject {
     display: none;
   }
-  .stage {
-    height: 330px;
+  /* Three rows: profile, save, replay / the two new starts / the lives. The
+     empty pseudo-elements break the rows. */
+  .panelHead {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 6px 18px;
+  }
+  .panelHead::before,
+  .panelHead::after {
+    content: '';
+    flex-basis: 100%;
+  }
+  .headRight {
+    display: contents;
+  }
+  .headLeft {
+    margin-right: auto;
+  }
+  .panelHead::before {
+    order: 1;
+  }
+  .headRight button:nth-of-type(n + 3) {
+    order: 2;
+  }
+  .panelHead::after {
+    order: 3;
+  }
+  .panelHead > .selector {
+    order: 4;
+    margin-right: auto;
   }
   .cluster {
     position: static;
@@ -1411,9 +1440,21 @@
     width: 28px;
     height: 28px;
   }
+  /* No room beside the front row; the card gives its age. */
+  .rowAge[data-front] {
+    display: none;
+  }
+  /* Labels are wider than their columns, so every other one sits a line lower. */
   .catBar em {
-    font-size: 7.5px;
-    letter-spacing: 0.02em;
+    position: relative;
+    left: 50%;
+    width: max-content;
+    transform: translateX(-50%);
+    font-size: 9px;
+    letter-spacing: 0.04em;
+  }
+  .catBar span:nth-child(even) em {
+    margin-top: 23px;
   }
   .shelf {
     grid-auto-columns: 80%;

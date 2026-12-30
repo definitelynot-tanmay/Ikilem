@@ -15,6 +15,8 @@ interface Props {
 }
 
 const MAX_DEPTH = 4;
+/** Room a selected marker and its halo need beside their centre, in pixels. */
+const MARKER_REACH = 34;
 
 /**
  * Perspective "floor": the selected age sits at the front and earlier ages
@@ -26,15 +28,18 @@ export const TimelineStage = memo(function TimelineStage({ items, selected, view
   const [ref, { width: W, height: H }] = useElementSize<HTMLDivElement>();
   const compact = W < 640;
 
+  const lane = view === 'both' ? (compact ? 0.12 : 0.075) : 0;
+
   const geo = useMemo(() => {
     const horizon = H * (compact ? 0.2 : 0.24);
     const front = H * (compact ? 0.74 : 0.76);
-    const halfW = W * (compact ? 0.4 : 0.34);
+    // On a phone, as wide as the outermost lane's markers allow.
+    const halfW = compact ? Math.max(0, Math.min(W * 0.38, (W / 2 - MARKER_REACH) / (1 + lane))) : W * 0.34;
     const scaleAt = (d: number) => (d >= 0 ? 1 / (1 + 0.5 * d) : 1 + 0.9 * -d);
     const y = (d: number) => horizon + (front - horizon) * scaleAt(d);
     const x = (offset: number, d: number) => W / 2 + offset * halfW * scaleAt(d);
     return { horizon, front, halfW, scaleAt, y, x };
-  }, [W, H, compact]);
+  }, [W, H, compact, lane]);
 
   const ages = useMemo(() => [...new Set(items.map((i) => i.age))].sort((a, b) => a - b), [items]);
   const selIdx = selected ? ages.indexOf(selected.age) : ages.length - 1;
@@ -56,7 +61,6 @@ export const TimelineStage = memo(function TimelineStage({ items, selected, view
   }, [items]);
 
   const base = compact ? 20 : 30;
-  const lane = view === 'both' ? (compact ? 0.12 : 0.075) : 0;
   let preview: { x: number; bottom: number } | null = null;
   const points: { item: StoryItem; x: number; y: number; d: number }[] = [];
 
