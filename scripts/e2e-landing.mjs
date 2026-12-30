@@ -3,7 +3,8 @@
  * and an iPhone 13 viewport. The landing page draws it, other pages never fetch
  * it, and without it the heading and the way in still work. The page also needs
  * nothing from the simulation, which loads in the background (issue #46), and
- * going back to it keeps the simulation's state.
+ * going back to it keeps the simulation's state. A page that fails to load says so
+ * and can be tried again (issue #55).
  * Screenshots go to E2E_SCREENSHOTS if it is set.
  *   node scripts/e2e-landing.mjs
  */
@@ -27,6 +28,7 @@ const check = (ok, message) => {
 const GALLERY_CODE = /createGallery|\/three[.-]/;
 /** The state and the simulation, under their development names. */
 const SIMULATION_CODE = /\/src\/(simulation|app\/(Lab|store))/;
+const PROFILE_CODE = /ProfilePage/;
 
 const server = await createServer({ logLevel: 'silent', server: { port: 0, host: '127.0.0.1' } });
 await server.listen();
@@ -34,10 +36,10 @@ const base = `http://127.0.0.1:${server.httpServer.address().port}/`;
 const browser = await playwright.chromium.launch();
 let failed = false;
 
-for (const [name, options] of [
+await Promise.all([
   ['desktop', { viewport: { width: 1280, height: 800 } }],
   ['iphone-13', playwright.devices['iPhone 13']],
-]) {
+].map(async ([name, options]) => {
   const ctx = await browser.newContext(options);
   try {
     const open = async (hash, { blocked } = {}) => {
@@ -82,6 +84,33 @@ for (const [name, options] of [
     check(await light.page.locator('h1').isVisible(), 'the landing page needs the simulation');
     check(!light.errors.length, `errors without the simulation: ${light.errors}`);
 
+    // A page whose code does not load says so, and a retry brings it, with the state, once it can.
+    const alert = (page) => page.getByRole('alert');
+    const retry = (page) => page.getByRole('button', { name: 'Try again' });
+    for (const [what, code, from] of [['simulation', SIMULATION_CODE, ''], ['profile page', PROFILE_CODE, '#simulation']]) {
+      const { page } = await open(from);
+      await page.evaluate(() => localStorage.setItem('parallel-life/v3', JSON.stringify({ profile: { name: 'Kept Test' } })));
+      await page.close();
+      const failing = await open(from, { blocked: code });
+      await failing.page.evaluate(() => { location.hash = '#profile'; });
+      await alert(failing.page).waitFor();
+      check(/did not load/.test(await alert(failing.page).textContent()), `no explanation when the ${what} does not load`);
+      if (shots) await failing.page.screenshot({ path: `${shots}/load-failed-${name}.png` });
+      await ctx.setOffline(true);
+      await retry(failing.page).click();
+      await failing.page.getByText('still offline').waitFor();
+      await ctx.setOffline(false);
+      await failing.page.getByRole('link', { name: 'Back to the start' }).click();
+      await failing.page.locator('main[data-section="landing"]').waitFor();
+      check(!(await alert(failing.page).count()), 'the failure is still shown on the landing page');
+      await failing.page.evaluate(() => { location.hash = '#profile'; });
+      await failing.page.unroute(code);
+      await retry(failing.page).click();
+      check((await failing.page.locator('#name').inputValue()) === 'Kept Test', `the ${what} lost the state after a retry`);
+      check(!failing.errors.length, `errors when the ${what} does not load: ${failing.errors}`);
+      await failing.page.close();
+    }
+
     // Leave for the landing page right after an edit, before it is written to storage, and come back.
     const state = await open('');
     await state.page.waitForRequest(SIMULATION_CODE);
@@ -95,13 +124,13 @@ for (const [name, options] of [
     await state.page.waitForTimeout(500);
     await state.page.reload();
     check((await field.inputValue()) === 'Ada Test', 'the edit was not stored');
-    console.log(`${name.padEnd(9)} ok: landing page loads the gallery alone, works without it or the simulation, and keeps state`);
+    console.log(`${name.padEnd(9)} ok: landing page loads the gallery alone, works without it or the simulation, explains a failed load, and keeps state`);
   } catch (e) {
     failed = true;
     console.error(`${name.padEnd(9)} FAIL: ${e.message}`);
   }
   await ctx.close();
-}
+}));
 
 await browser.close();
 await server.close();
