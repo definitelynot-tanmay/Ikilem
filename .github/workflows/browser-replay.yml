@@ -23,6 +23,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Every archetype can still happen
+        run: npm run reach
       - name: Install Playwright browsers
         run: |
           npm install --no-save playwright
