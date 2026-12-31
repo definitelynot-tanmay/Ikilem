@@ -29,11 +29,11 @@ Work is done one item at a time: an issue, a branch with small focused commits, 
 - [x] End-to-end check of a whole life, from character to retrospective, on desktop and mobile (#49)
 - [x] A page whose code fails to load explains itself and offers a retry (#55)
 - [x] End-to-end check of revising a decision, saving, and replaying exactly (#57)
+- [x] A report of archetypes no life reaches (`npm run reach`), and the unreachable ones fixed, library v14 (#59)
 
 ## Next
 
 Quality
-- [ ] Report archetypes that no life reaches across varied characters, and fix the ones that are unreachable
 - [ ] Larger touch targets on phones: the timeline's header links and playback buttons are under 30 px high
 - [ ] Run the end-to-end scripts side by side; one after another they hold up every pull request
 
