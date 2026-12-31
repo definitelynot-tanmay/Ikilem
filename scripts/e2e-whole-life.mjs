@@ -60,6 +60,11 @@ async function live(name, options) {
       boxes.forEach(([a, p], i) => boxes.slice(i + 1).forEach(([b, q]) => {
         if (p.left < q.right - 1 && q.left < p.right - 1 && p.top < q.bottom - 1 && q.top < p.bottom - 1) found.push(`"${a}" overlaps "${b}"`);
       }));
+      if (matchMedia('(pointer: coarse)').matches)
+        for (const el of document.querySelectorAll('[class*="_timelinePanel_"] :is([class*="_panelHead_"], [class*="_cluster_"], [class*="_progression_"]) :is(a, button, label:not([class*="_speed_"]), select), [class*="_choiceRow_"] button')) {
+          const { height } = el.getBoundingClientRect();
+          if (height && height < 43.5) found.push(`"${el.textContent || el.getAttribute('aria-label')}" is only ${Math.round(height)} px high`);
+        }
       return found;
     });
     check(!flaws.length, `on the timeline, ${flaws.join('; ')}`);
