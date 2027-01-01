@@ -116,6 +116,18 @@ a {
 .hairline-link:focus-visible {
   background-size: 100% 1px;
 }
+/* The small ones take a tap 44 px high without looking any bigger. */
+@media (pointer: coarse) {
+  .caps.hairline-link::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: -8px;
+    right: -8px;
+    height: 44px;
+    transform: translateY(-50%);
+  }
+}
 
 @media (prefers-reduced-motion: reduce) {
   *,
