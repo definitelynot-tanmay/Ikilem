@@ -1,7 +1,11 @@
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 
+const { env } = (globalThis as unknown as { process: { env: Record<string, string | undefined> } }).process;
+
 export default defineConfig({
+  // The end-to-end checks run several servers at once, each with its own cache (scripts/e2e.mjs).
+  cacheDir: env.VITE_CACHE_DIR ?? 'node_modules/.vite',
   plugins: [react()],
   build: {
     // three.js is ~130 kB gzip on its own; split it from the app code. Only the landing gallery loads it, on demand (GalleryCanvas).
