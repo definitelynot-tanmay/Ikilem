@@ -52,8 +52,11 @@ export interface Cast {
   person(role: Role): string;
   /** Someone new in this moment. They join the registry and may return later. */
   fresh(): string;
-  /** Brings back someone from the past who fits, if anyone does (library v5+). */
-  reunite(test: (n: Npc) => boolean, role?: Role): string | undefined;
+  /**
+   * Brings back someone from the past who fits, if anyone does (library v5+).
+   * With `holding`, also someone who never formally left a role (library v14).
+   */
+  reunite(test: (n: Npc) => boolean, role?: Role, holding?: boolean): string | undefined;
   pick<T>(items: readonly T[]): T;
   /** A rounded amount of money in [min, max]. */
   money(min: number, max: number): number;
@@ -122,11 +125,13 @@ export function castFor(s: LifeState, stream: Rng, opts: { lifeKey: string; cohe
       }
       return touch(draw(`fresh/${s.age}/${fresh++}`), 'acquaintance');
     },
-    reunite(test, role) {
+    reunite(test, role, holding = false) {
       if (!opts.coherent) return undefined;
-      const options = dormant(s, test);
+      const options = holding ? Object.values(s.npcs).filter((n) => n.status !== 'lost' && test(n)) : dormant(s, test);
       if (!options.length) return undefined;
       const n = recall.pick(options);
+      // They come back in one role only; an old boss is not the current one.
+      if (role && holding) for (const [r, name] of Object.entries(s.people)) if (name === n.name && r !== role) delete s.people[r];
       if (role) s.people[role] = n.name;
       return touch(n.name, role ?? n.role);
     },

@@ -13,6 +13,14 @@ import { k$, option, t, working } from './helpers';
 const gap = (s: LifeState, n: Npc) => s.age - n.lastSeen;
 const oldFriend = (s: LifeState) => (n: Npc) => n.roles.some((r) => r === 'friend' || r === 'acquaintance' || r === 'colleague') && gap(s, n) >= 8 && n.closeness >= 15 && n.status !== 'estranged';
 const pastMentor = (s: LifeState) => (n: Npc) => n.roles.some((r) => r === 'mentor' || r === 'boss') && gap(s, n) >= 5 && n.closeness >= 30;
+/**
+ * Nobody is ever released from being a mentor or a boss, so asking for one who
+ * no longer holds the role found nobody. Since library v14, five years without
+ * contact is enough.
+ */
+const holding = (c: SimContext) => c.libraryVersion >= 14;
+/** A past mentor or boss who is still of an age to be hiring. */
+const mentorAtWork = (s: LifeState) => (n: Npc) => pastMentor(s)(n) && s.age + n.ageOffset <= 74;
 const dormantWhere = (s: LifeState, test: (n: Npc) => boolean) => {
   const active = new Set(Object.values(s.people));
   return Object.values(s.npcs).some((n) => !active.has(n.name) && n.status !== 'lost' && test(n));
@@ -128,12 +136,12 @@ export const PEOPLE_SCENARIOS: LifeEventDef[] = [
     attributes: ['social', 'luck'],
     photo: ['portrait-arch', 'work-suit'],
     once: true,
-    eligible: (s, c) => coherent(c) && (working(s) || s.track === 'between') && dormantWhere(s, pastMentor(s)),
-    weight: () => 0.03,
+    eligible: (s, c) => coherent(c) && (working(s) || s.track === 'between') && (holding(c) ? Object.values(s.npcs).some((n) => n.status !== 'lost' && mentorAtWork(s)(n)) : dormantWhere(s, pastMentor(s))),
+    weight: (_s, c) => (holding(c) ? 0.014 : 0.03),
     scenarios: [
       {
         id: 'job-offer',
-        text: (s, _c, cast) => { const m = cast.reunite(pastMentor(s), 'mentor')!; return { title: `${m} remembers them`, detail: `${m}, who ${s.npcs[m].background}, is building a new team, and the first name on the list is theirs.` }; },
+        text: (s, c, cast) => { const m = cast.reunite(holding(c) ? mentorAtWork(s) : pastMentor(s), 'mentor', holding(c))!; return { title: `${m} remembers them`, detail: `${m}, who ${s.npcs[m].background}, is building a new team, and the first name on the list is theirs.` }; },
         dilemma: {
           shape: 'loyalty-or-opportunity',
           prompt: (_s, _c, cast) => `Do they follow ${cast.person('mentor')}?`,
@@ -146,7 +154,7 @@ export const PEOPLE_SCENARIOS: LifeEventDef[] = [
       {
         id: 'advice-in-crisis',
         when: (s) => s.track === 'between' || s.stress > 60,
-        text: (s, _c, cast) => { const m = cast.reunite(pastMentor(s), 'mentor')!; return { title: `Coffee with ${m}`, detail: `Things are hard, and ${m}, who once took a chance on them, hears about it and asks them to lunch. The advice is blunt and exactly right.` }; },
+        text: (s, c, cast) => { const m = cast.reunite(holding(c) ? mentorAtWork(s) : pastMentor(s), 'mentor', holding(c))!; return { title: `Coffee with ${m}`, detail: `Things are hard, and ${m}, who once took a chance on them, hears about it and asks them to lunch. The advice is blunt and exactly right.` }; },
         effects: { stats: { stress: -6, confidence: 5, motivation: 6 } },
       },
     ],

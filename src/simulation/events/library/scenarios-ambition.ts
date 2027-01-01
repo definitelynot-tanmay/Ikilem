@@ -4,7 +4,8 @@ import { netWorthOf } from '../../state';
 import { setTrack } from '../../careers';
 import type { LifeEventDef } from '../types';
 import type { AmbitionId, LifeState } from '../../types';
-import { option, t } from './helpers';
+import type { SimContext } from '../../context';
+import { option, t, working } from './helpers';
 
 /**
  * Situations that arise from ambitions and from the world around them
@@ -17,6 +18,19 @@ const unmet = (s: LifeState): AmbitionId | undefined => {
   const hit = ranked.slice(0, 2).find(([id, v]) => v >= 70 && fulfilment(id, s, nw) < 20);
   return hit?.[0];
 };
+/**
+ * Being seen and being approved of never grow as strong as the others: the
+ * first starts low, the second fades every year. Since library v14 they have
+ * their own, lower bar, when nothing stronger is unmet.
+ */
+const quietlyUnmet = (s: LifeState): AmbitionId | undefined => {
+  const nw = netWorthOf(s);
+  if (s.age < 28 || s.age > 55) return undefined;
+  if (working(s) && (s.ambitions.recognition ?? 0) >= 50 && fulfilment('recognition', s, nw) < 25) return 'recognition';
+  if (s.flags.estranged === undefined && (s.ambitions['family-approval'] ?? 0) >= 35 && fulfilment('family-approval', s, nw) < 55) return 'family-approval';
+  return undefined;
+};
+const longing = (s: LifeState, c: SimContext) => unmet(s) ?? (c.libraryVersion >= 14 ? quietlyUnmet(s) : undefined);
 const shift = (s: LifeState, id: AmbitionId, d: number) => {
   s.ambitions[id] = clamp((s.ambitions[id] ?? 30) + d);
 };
@@ -35,12 +49,12 @@ export const AMBITION_SCENARIOS: LifeEventDef[] = [
     photo: ['portrait-silhouette', 'fog-road', 'solitude-summit'],
     repeatable: true,
     cooldown: 8,
-    eligible: (s, c) => c.coherent && !!unmet(s),
+    eligible: (s, c) => c.coherent && !!longing(s, c),
     weight: () => 0.015,
     scenarios: [
       {
         id: 'travel',
-        when: (s) => unmet(s) === 'travel',
+        when: (s, c) => longing(s, c) === 'travel',
         text: (s) => ({ title: 'The world is still out there', detail: `At ${s.age} they have barely left the country. A colleague’s postcard sits on their desk for a month.` }),
         dilemma: {
           shape: 'pursue-or-release',
@@ -54,7 +68,7 @@ export const AMBITION_SCENARIOS: LifeEventDef[] = [
       },
       {
         id: 'recognition',
-        when: (s) => unmet(s) === 'recognition',
+        when: (s, c) => longing(s, c) === 'recognition',
         text: () => ({ title: 'Invisible at work', detail: 'Years of good work and nobody outside their team knows their name. Someone half as capable has just been profiled in the trade press.' }),
         dilemma: {
           shape: 'pursue-or-release',
@@ -67,7 +81,7 @@ export const AMBITION_SCENARIOS: LifeEventDef[] = [
       },
       {
         id: 'helping',
-        when: (s) => unmet(s) === 'helping-others',
+        when: (s, c) => longing(s, c) === 'helping-others',
         text: () => ({ title: 'A job that helps nobody', detail: 'They are good at their work, and it does not help anyone they can picture. A charity near home is looking for people.' }),
         dilemma: {
           shape: 'pursue-or-release',
@@ -80,7 +94,7 @@ export const AMBITION_SCENARIOS: LifeEventDef[] = [
       },
       {
         id: 'independence',
-        when: (s) => unmet(s) === 'financial-independence',
+        when: (s, c) => longing(s, c) === 'financial-independence',
         text: (s) => ({ title: 'Doing the sums', detail: `A spreadsheet one Sunday shows it plainly: at this rate they will be working until ${Math.min(80, s.age + 30)}.` }),
         dilemma: {
           shape: 'pursue-or-release',
@@ -94,7 +108,7 @@ export const AMBITION_SCENARIOS: LifeEventDef[] = [
       },
       {
         id: 'love',
-        when: (s) => unmet(s) === 'love',
+        when: (s, c) => longing(s, c) === 'love',
         text: (s) => ({ title: 'Ready for someone', detail: `At ${s.age}, they admit to themselves that they are lonely, and that they want to share a life.` }),
         dilemma: {
           shape: 'pursue-or-release',
@@ -107,7 +121,7 @@ export const AMBITION_SCENARIOS: LifeEventDef[] = [
       },
       {
         id: 'approval',
-        when: (s) => unmet(s) === 'family-approval',
+        when: (s, c) => longing(s, c) === 'family-approval',
         text: () => ({ title: 'Still waiting for their parents to be proud', detail: 'Another family gathering, another polite silence about their life.' }),
         dilemma: {
           shape: 'expectations',
@@ -120,13 +134,13 @@ export const AMBITION_SCENARIOS: LifeEventDef[] = [
       },
       {
         id: 'general',
-        text: (s) => { const id = unmet(s)!; return { title: `${AMBITION_LABEL[id]}, still out of reach`, detail: `For years ${AMBITION_LABEL[id].toLowerCase()} has mattered more than almost anything, and life has kept it at a distance.` }; },
+        text: (s, c) => { const id = longing(s, c)!; return { title: `${AMBITION_LABEL[id]}, still out of reach`, detail: `For years ${AMBITION_LABEL[id].toLowerCase()} has mattered more than almost anything, and life has kept it at a distance.` }; },
         dilemma: {
           shape: 'pursue-or-release',
           prompt: 'Do they change course, or change what they want?',
           options: [
             option({ id: 'pursue', label: 'Rearrange their life around it', summary: 'Make it the priority.', possibilities: ['Getting closer', 'Costs elsewhere'], affinity: (s) => t(s.traits.ambition) * 60, effects: { stats: { motivation: 10, stress: 5 } } }),
-            option({ id: 'release', label: 'Let it matter less', summary: 'Find what life is actually offering.', possibilities: ['Peace', 'Regret'], affinity: (s) => t(s.traits.steadiness) * 60, apply: (ctx) => { const id = unmet(ctx.state); if (id) shift(ctx.state, id, -25); shift(ctx.state, 'fulfilment', 5); } }),
+            option({ id: 'release', label: 'Let it matter less', summary: 'Find what life is actually offering.', possibilities: ['Peace', 'Regret'], affinity: (s) => t(s.traits.steadiness) * 60, apply: (ctx) => { const id = longing(ctx.state, ctx); if (id) shift(ctx.state, id, -25); shift(ctx.state, 'fulfilment', 5); } }),
           ],
         },
       },
