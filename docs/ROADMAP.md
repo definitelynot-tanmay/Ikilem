@@ -31,11 +31,11 @@ Work is done one item at a time: an issue, a branch with small focused commits, 
 - [x] End-to-end check of revising a decision, saving, and replaying exactly (#57)
 - [x] A report of archetypes no life reaches (`npm run reach`), and the unreachable ones fixed, library v14 (#59)
 - [x] Timeline controls are at least 44 px high on touch screens (#61)
+- [x] End-to-end scripts run side by side, in about half the time (#63)
 
 ## Next
 
 Quality
-- [ ] Run the end-to-end scripts side by side; one after another they hold up every pull request
 - [ ] The same touch size for the small links on the profile and retrospective pages
 - [ ] Let `sabbatical/second-leave`, `divorce-terms` and `partner-criminal-links` happen a little more often: under 1% of varied lives see them (`npm run reach`)
 

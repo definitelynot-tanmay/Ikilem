@@ -4,9 +4,9 @@ name: End-to-end
 on:
   push:
     branches: [main]
-    paths: ['src/**', 'scripts/e2e-*.mjs', 'package.json', '.github/workflows/e2e.yml']
+    paths: ['src/**', 'scripts/e2e*.mjs', 'vite.config.ts', 'package.json', '.github/workflows/e2e.yml']
   pull_request:
-    paths: ['src/**', 'scripts/e2e-*.mjs', 'package.json', '.github/workflows/e2e.yml']
+    paths: ['src/**', 'scripts/e2e*.mjs', 'vite.config.ts', 'package.json', '.github/workflows/e2e.yml']
 
 permissions:
   contents: read
