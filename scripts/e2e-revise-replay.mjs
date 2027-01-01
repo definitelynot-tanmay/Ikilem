@@ -82,6 +82,21 @@ async function visit(name, options) {
     throw new Error(`${what}: the timeline lacks ${missing.slice(0, 3).join('; ') || 'nothing'} and adds ${extra.slice(0, 3).join('; ') || 'nothing'}`);
   };
 
+  /** On a touch screen, each small link answers within 44 px of height, and no other control does there. */
+  const tappable = async (where, atLeast) => {
+    const links = await page.locator('.caps.hairline-link').count();
+    check(links >= atLeast, `only ${links} small links on the ${where}`);
+    const missed = await page.evaluate(() => {
+      if (!matchMedia('(pointer: coarse)').matches) return [];
+      return [...document.querySelectorAll('.caps.hairline-link')].filter((link) => {
+        link.scrollIntoView({ block: 'center', behavior: 'instant' });
+        const r = link.getBoundingClientRect();
+        return [-21, 0, 21].some((dy) => !link.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2 + dy)));
+      }).map((link) => link.textContent.trim());
+    });
+    check(!missed.length, `on the ${where}, a tap just beside these misses them: ${missed.join(', ')}`);
+  };
+
   await page.goto(`${base}#simulation`);
   await shows('at the start', original);
   await button('Save').click();
@@ -109,6 +124,8 @@ async function visit(name, options) {
 
   // 3. The saved copy still verifies, and opens as it was.
   await page.getByRole('link', { name: '← Profile' }).click();
+  await button('Verify').waitFor();
+  await tappable('profile page', 8);
   await button('Verify').click();
   await page.getByText('Replays exactly').waitFor();
   await button('Open').click();
@@ -126,6 +143,9 @@ async function visit(name, options) {
   check(onward.age >= AGE, 'the engine itself does not replay past the decisions made');
   await shows('replaying past 45', onward);
   if (shots) await page.screenshot({ path: `${shots}/replay-${name}.png` });
+  await page.evaluate(() => { location.hash = '#retrospective'; });
+  await page.getByRole('link', { name: '← Timeline' }).waitFor();
+  await tappable('retrospective', 2);
   check(!errors.length, `page errors: ${errors}`);
   await ctx.close();
 }
