@@ -1760,3 +1760,30 @@
   line-height: 1.5;
   color: var(--ivory-3);
 }
+
+/* Fingers need more room than a cursor: 44 px, the usual guidance. */
+@media (pointer: coarse) {
+  .pill,
+  .another,
+  .selector button,
+  .progBtn,
+  .progAuto label,
+  .speed select,
+  .revise,
+  .choiceRow button {
+    min-height: 44px;
+  }
+  .pill,
+  .progBtn,
+  .progAuto label {
+    display: inline-flex;
+    align-items: center;
+  }
+  .cluster button {
+    width: 44px;
+    height: 44px;
+  }
+  .panelHead {
+    row-gap: 2px;
+  }
+}
