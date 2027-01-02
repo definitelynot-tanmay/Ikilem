@@ -178,7 +178,8 @@ export const RELATIONSHIP_SCENARIOS: LifeEventDef[] = [
     attributes: ['steadiness', 'empathy'],
     photo: ['solitude-house', 'portrait-silhouette', 'rain-water'],
     eligible: (s) => s.relationship.status === 'married' && s.relationship.quality < 38,
-    weight: (s) => 0.03 + Math.max(0, 35 - s.relationship.quality) * 0.003,
+    // Library v15: most failing marriages used to end without the question ever being asked.
+    weight: (s, c) => (0.03 + Math.max(0, 35 - s.relationship.quality) * 0.003) * (c.libraryVersion >= 15 ? 5 : 1),
     scenarios: [
       {
         id: 'partner-files',

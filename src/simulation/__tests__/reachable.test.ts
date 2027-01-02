@@ -32,3 +32,17 @@ describe('situations made reachable in library v14', () => {
     }
   });
 });
+
+/** Rare before library v15 (issue #67): under 1% of varied lives each, and now between 1% and 2%. */
+describe('situations made likelier in library v15', () => {
+  it.each([
+    ['sabbatical', 'second-leave', [0, 25, 102]],
+    ['divorce-terms', undefined, [15, 151, 155]],
+    ['partner-criminal-links', undefined, [5, 65, 109]],
+  ] as const)('%s comes up where it did not before', (defId, scenario, seeds) => {
+    for (const n of seeds) {
+      expect(find(n, 14, defId, scenario), `life ${n}, v14`).toBeUndefined();
+      expect(find(n, 15, defId, scenario), `life ${n}, v15`).toBeDefined();
+    }
+  });
+});
