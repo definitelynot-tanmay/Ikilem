@@ -33,11 +33,11 @@ Work is done one item at a time: an issue, a branch with small focused commits, 
 - [x] Timeline controls are at least 44 px high on touch screens (#61)
 - [x] End-to-end scripts run side by side, in about half the time (#63)
 - [x] Small links on the profile and retrospective pages answer taps within 44 px (#65)
+- [x] A second sabbatical, divorce terms and a partner's criminal links each reach over 1% of varied lives (#67)
 
 ## Next
 
 Quality
-- [ ] Let `sabbatical/second-leave`, `divorce-terms` and `partner-criminal-links` happen a little more often: under 1% of varied lives see them (`npm run reach`)
 
 Docs
 - [ ] README: screenshots, feature tour and how replays work
