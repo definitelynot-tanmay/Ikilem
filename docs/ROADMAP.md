@@ -34,10 +34,16 @@ Work is done one item at a time: an issue, a branch with small focused commits, 
 - [x] End-to-end scripts run side by side, in about half the time (#63)
 - [x] Small links on the profile and retrospective pages answer taps within 44 px (#65)
 - [x] A second sabbatical, divorce terms and a partner's criminal links each reach over 1% of varied lives (#67)
+- [x] README: current screenshots (`npm run screenshots`), a tour and how replays work (#71)
 
 ## Next
 
+Features
+- [ ] Save a simulation to a file and open it again: saved lives exist only in one browser and go when its data is cleared
+
 Quality
+- [ ] Check every page for accessibility faults automatically, in the end-to-end checks
+- [ ] Ask about more marriages before they end: over half of divorces still happen without a question
 
 Docs
-- [ ] README: screenshots, feature tour and how replays work
+- [ ] Bring the testing chapter of ARCHITECTURE.md up to date: it describes one of the five end-to-end checks and library versions up to 6
