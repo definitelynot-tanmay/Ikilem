@@ -12,7 +12,7 @@
 
 **[Open the live demo →](https://definitelynot-tanmay.github.io/Ikilem/)**
 
-<img src="docs/screenshots/simulation.jpg" alt="Two lives compared on the timeline at age 35" width="100%">
+<img src="docs/screenshots/simulation.jpg" alt="Two lives compared on the timeline at age 44" width="100%">
 
 </div>
 
@@ -20,13 +20,42 @@
 
 - **Two parallel lives** from an identical start. Only decisions and chance differ.
 - **Deterministic:** the same character, seed, decisions and library version give the same two lives.
-- **Dilemmas that come from situations:** 179 archetypes and 377 scenarios ([seed report](docs/SEED_REPORT.md)).
+- **Dilemmas that come from situations:** more than 190 archetypes and 430 scenarios ([seed report](docs/SEED_REPORT.md)).
 - **Explained outcomes:** events record what caused them, from earlier decisions to luck and the economy.
 - **No score, no verdict:** lives are compared area by area.
 
-| Landing gallery | Character creation |
+## A tour
+
+**1. Describe a child at birth.** Where they are born, into what family, with which tendencies. You can also set how often life asks for a decision, and leave out sensitive subjects.
+
+| The landing page | The character |
 |---|---|
-| <img src="docs/screenshots/landing.jpg" alt="3D photo gallery on the landing page"> | <img src="docs/screenshots/profile.jpg" alt="Character creation screen"> |
+| <img src="docs/screenshots/landing.jpg" alt="Landing page: a 3D gallery of photographs"> | <img src="docs/screenshots/profile.jpg" alt="Character page: choices for household and childhood, with a written portrait beside them"> |
+
+**2. Live both lives, year by year.** The same person goes through two lives side by side. When one reaches a decision, the other waits at the same age. You choose, or let them decide in character. Any past decision can be revised: that life is then lived again from there, and the other stays as it was.
+
+<img src="docs/screenshots/decision.jpg" alt="A decision at 18: an apprenticeship offer with three options and what each could lead to, beside a comparison of both lives" width="100%">
+
+**3. Look back from 80.** The retrospective sets the two lives next to each other, chapter by chapter, and draws which events led to which. It gives no score.
+
+| Both lives at 80 | What shaped each life |
+|---|---|
+| <img src="docs/screenshots/retrospective.jpg" alt="Retrospective: final circumstances of both lives side by side"> | <img src="docs/screenshots/graph.jpg" alt="Retrospective: graphs of causes and consequences for each life"> |
+
+It all works on a phone too:
+
+<img src="docs/screenshots/phone.jpg" alt="The timeline on a phone" width="260">
+
+## How replays work
+
+Chance in Ikilem is not rolled afresh each time. Every draw is computed from the **seed**, the short code on the character page, so the same start always leads to the same two lives.
+
+- **What is saved** is not the story but what is needed to live it again: the character, the seed, the settings, your decisions, the age reached and the version of the event library.
+- **Replay** on the timeline rewinds to birth and keeps your decisions, so everything happens exactly as before. **Another possibility** keeps the character and draws a new seed.
+- **Verify**, beside a saved simulation, lives it again and compares the result with a fingerprint taken when it was saved.
+- **New events do not disturb old lives.** A saved simulation keeps the library version it began with, and tests replay lives from every version so far.
+
+To see it for yourself, open a new simulation, keep the character as it is, enter the seed `README` and let both lives decide for themselves. At 44 you get the timeline at the top of this page, as long as the library is still at version 15.
 
 ## Quick start
 
@@ -34,11 +63,12 @@
 npm install
 npm run dev        # http://localhost:5173
 npm test           # simulation engine tests (vitest)
+npm run test:e2e   # the real site in Chromium, on desktop and phone (needs Playwright)
 npm run test:browsers  # same seeds in Node vs Chromium/Firefox/WebKit (needs Playwright)
 npm run build      # typecheck + production build
 ```
 
-Planned work: [`docs/ROADMAP.md`](docs/ROADMAP.md). Technical architecture, schema, contracts, risks: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) (§13: scenario engine). Engine demonstration: `npm run demo`. Seed variety report: `npm run report` → [`docs/SEED_REPORT.md`](docs/SEED_REPORT.md).
+Planned work: [`docs/ROADMAP.md`](docs/ROADMAP.md). Technical architecture, schema, contracts, risks: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) (§13: scenario engine). Engine demonstration: `npm run demo`. Seed variety report: `npm run report` → [`docs/SEED_REPORT.md`](docs/SEED_REPORT.md). The screenshots above: `npm run screenshots`.
 
 ## Structure
 
@@ -91,7 +121,7 @@ Sources live in `assets-src/photos/`. `scripts/grade-photos.sh` grades them into
 - **Synchronised progression.** `simulatePair(profile, settings, decisions, untilAge)`. When one life reaches a decision, the other waits at the same age. Stepping year by year gives exactly the same result as running straight to the end (tested). Each life can be set to "character decides" (`'*': 'auto'`).
 - **Versioned event library.** Events carry `since`; a saved simulation keeps its `libraryVersion` and never sees newer events. Saved records store the engine version and an outcome fingerprint, so drift is reported, never silent. Pinned fixtures guard against regressions.
 - **Luck** shifts the probability of favourable/adverse events by at most ±25%. Tests check that a lucky character still sometimes ends up worse off than an unlucky one.
-- **Dilemmas come from situations.** There is no fixed question list. 179 archetypes with 377 concrete scenarios; the seed decides which situations arise, when, with whom, and what is at stake, and many scenarios raise their own question with options and consequences of their own. Scenarios, prompts and dilemma shapes are never repeated mechanically within a life. "Let them decide" picks an option weighted by the character's traits and values.
+- **Dilemmas come from situations.** There is no fixed question list. More than 190 archetypes with over 430 concrete scenarios; the seed decides which situations arise, when, with whom, and what is at stake, and many scenarios raise their own question with options and consequences of their own. Scenarios, prompts and dilemma shapes are never repeated mechanically within a life. "Let them decide" picks an option weighted by the character's traits and values.
 - **Explanations.** Every event carries `factors` (earlier decision, prior events, world conditions, luck, disposition, circumstance) recorded by the engine as it happens; the explorer only displays them.
 - **Persistence.** Consequences are carried as state and flags (debt, degree, chronic illness, regret, abroad, …) and keep affecting later years.
 
@@ -109,7 +139,7 @@ Sources live in `assets-src/photos/`. `scripts/grade-photos.sh` grades them into
 - **Family expectations** (none, gentle, strong) create pressure that steers choices made "in character". Characters may live the expected life and own it, live it and later ask whose ambition it was, or break away and perhaps be accepted later.
 - **No script:** across 200 test lives roughly half never marry, more than half have no children, some never own a home, some end wealthy and some with little, some change careers repeatedly. Tests check that no outcome exceeds 96%.
 - **Harmful environments** (a dangerous crowd, being pressured into crime, legal consequences, leaving) are rare, sober and always include a way out. Mental-health crises are described without graphic detail and always alongside support; self-harm and suicide are never depicted.
-- **Seeds:** each life has its own seed (and its own world) by default; one shared seed is optional.
+- **Seeds:** one master seed gives both lives the same world, and each its own chance.
 
 ## Implemented vs reserved
 
