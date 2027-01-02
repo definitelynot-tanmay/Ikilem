@@ -24,7 +24,7 @@ export const WORLD_SCENARIOS: LifeEventDef[] = [
     photo: ['city-night', 'portrait-silhouette', 'architecture-towers'],
     once: true,
     eligible: (s) => s.track === 'founder' && !!s.venture,
-    weight: () => 0.006,
+    weight: (_s, c) => (c.libraryVersion >= 15 ? 0.02 : 0.006),
     scenarios: [
       {
         id: 'laundering',

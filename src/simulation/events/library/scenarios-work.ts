@@ -336,7 +336,8 @@ export const WORK_SCENARIOS: LifeEventDef[] = [
     attributes: ['curiosity'],
     photo: ['travel-road', 'sea-of-clouds', 'travel-flight'],
     eligible: (s) => s.track === 'employee' && s.yearsInRole >= 5,
-    weight: () => 0.012,
+    // Library v15: a little likelier, and likelier again for someone who has taken one before.
+    weight: (s, c) => (c.libraryVersion >= 15 ? (s.history.count.sabbatical ? 0.12 : 0.02) : 0.012),
     scenarios: [
       {
         id: 'six-months',

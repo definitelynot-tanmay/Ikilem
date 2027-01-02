@@ -13,7 +13,8 @@
     "reach": "REPORT_REACH=1 vitest run src/simulation/__tests__/reach.gen.test.ts --silent=false",
     "report": "WRITE_REPORT=1 vitest run src/simulation/__tests__/report.gen.test.ts",
     "test:browsers": "node scripts/browser-replay.mjs",
-    "test:e2e": "node scripts/e2e.mjs"
+    "test:e2e": "node scripts/e2e.mjs",
+    "screenshots": "node scripts/screenshots.mjs"
   },
   "dependencies": {
     "@fontsource-variable/bodoni-moda": "^5.3.0",
