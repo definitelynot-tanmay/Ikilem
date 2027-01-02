@@ -73,6 +73,8 @@ await Promise.all([
 
     const without = await open('', { blocked: GALLERY_CODE });
     await without.page.locator('h1').waitFor();
+    // The heading is drawn before the gallery is asked for, so give the request time to go out.
+    for (let i = 0; i < 100 && !without.fetched.length; i++) await without.page.waitForTimeout(100);
     check(without.fetched.length > 0, 'nothing was blocked, so the fallback was not tested');
     await without.page.locator('main a').click();
     await without.page.waitForFunction(() => location.hash.length > 2);
